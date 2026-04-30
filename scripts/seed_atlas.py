@@ -1,22 +1,33 @@
 import asyncio
 import os
-import sys
 from datetime import datetime, timedelta
 import random
 import aiomysql
 from dotenv import load_dotenv
 
-# Load env
 load_dotenv()
 
-MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
-MYSQL_PORT = int(os.getenv("MYSQL_PORT", 3306))
-MYSQL_USER = os.getenv("MYSQL_USER")
-MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD")
-MYSQL_DB = os.getenv("MYSQL_DB", "hrms_lite")
+# ---------- SAFE ENV HANDLING ----------
+def get_env(key, default=None, required=False):
+    value = os.getenv(key, default)
+    if required and (value is None or str(value).strip() == ""):
+        raise ValueError(f"Missing environment variable: {key}")
+    return value
 
+MYSQL_HOST = get_env("MYSQL_HOST", "localhost")
+port_value = os.getenv("MYSQL_PORT")
+MYSQL_PORT = int(port_value) if port_value and port_value.strip() else 3306
+MYSQL_USER = get_env("MYSQL_USER", required=True)
+MYSQL_PASSWORD = get_env("MYSQL_PASSWORD", required=True)
+MYSQL_DB = get_env("MYSQL_DB", "hrms_lite")
+
+# ---------- MAIN SEED FUNCTION ----------
 async def seed_data():
-    print(f"Connecting to MySQL: {MYSQL_DB}...")
+    print("\n🔌 Connecting to MySQL...")
+    print("HOST:", MYSQL_HOST)
+    print("PORT:", MYSQL_PORT)
+    print("USER:", MYSQL_USER)
+    print("DB:", MYSQL_DB)
 
     conn = await aiomysql.connect(
         host=MYSQL_HOST,
@@ -30,9 +41,8 @@ async def seed_data():
     async with conn.cursor() as cursor:
 
         # ------------------ EMPLOYEES ------------------
-        print("Seeding Employees...")
-
-        await cursor.execute("DELETE FROM employees")
+        print("\n👨‍💼 Seeding Employees...")
+        await cursor.execute("TRUNCATE TABLE employees")
 
         employees = [
             ("EMP001", "Rishav Kumar", "rishav@hrmslite.com", "Engineering"),
@@ -48,11 +58,9 @@ async def seed_data():
 
         print(f"✓ Inserted {len(employees)} employees")
 
-
         # ------------------ ATTENDANCE ------------------
-        print("Seeding Attendance (last 7 days)...")
-
-        await cursor.execute("DELETE FROM attendance")
+        print("\n📅 Seeding Attendance...")
+        await cursor.execute("TRUNCATE TABLE attendance")
 
         today = datetime.now()
         attendance_records = []
@@ -77,16 +85,14 @@ async def seed_data():
 
         print(f"✓ Inserted {len(attendance_records)} attendance records")
 
-
         # ------------------ NOTIFICATIONS ------------------
-        print("Seeding Notifications...")
-
-        await cursor.execute("DELETE FROM notifications")
+        print("\n🔔 Seeding Notifications...")
+        await cursor.execute("TRUNCATE TABLE notifications")
 
         notifications = [
-            ("New Employee Onboarded", "Rishav Kumar has been added to Engineering department", "success", 0, datetime.now()),
-            ("Attendance Marked", "Daily attendance has been updated", "info", 0, datetime.now()),
-            ("System Update", "HRMS Lite has been updated to v1.0", "info", 1, datetime.now() - timedelta(days=1)),
+            ("New Employee Onboarded", "Rishav Kumar added to Engineering", "success", 0, datetime.now()),
+            ("Attendance Updated", "Daily attendance recorded", "info", 0, datetime.now()),
+            ("System Update", "HRMS Lite v1.0 deployed", "info", 1, datetime.now() - timedelta(days=1)),
         ]
 
         await cursor.executemany("""
@@ -97,7 +103,8 @@ async def seed_data():
         print(f"✓ Inserted {len(notifications)} notifications")
 
     conn.close()
-    print("\n✅ Success! MySQL Database Seeded.")
+    print("\n✅ Database seeded successfully!")
 
+# ---------- RUN ----------
 if __name__ == "__main__":
     asyncio.run(seed_data())
