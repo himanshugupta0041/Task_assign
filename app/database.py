@@ -8,7 +8,9 @@ load_dotenv()
 
 # Environment variables
 MYSQL_HOST = os.getenv("MYSQL_HOST")
-MYSQL_PORT = int(os.getenv("MYSQL_PORT", 3306))
+port_value = os.getenv("MYSQL_PORT")
+MYSQL_PORT = int(port_value) if port_value and port_value.strip() else 3306
+
 MYSQL_USER = os.getenv("MYSQL_USER")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD")
 MYSQL_DB = os.getenv("MYSQL_DB")
